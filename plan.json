@@ -1,0 +1,26 @@
+{
+  "app_name": "reading_list",
+  "spec": "A single-page reading list. The home page (GET /, template templates/index.html) lists every book with its title, author, and a status showing whether it has been read. Below the list is a form with method=\"post\" that posts to /add with the fields 'title' and 'author'; after adding, the route redirects back to /. Each book that is not yet read shows a button inside a small form with method=\"post\" that posts to /read/<int:book_id>, which marks that book as read and redirects to /. Books are stored in a JSON file (default data.json, configurable via app.config[\"DATA_FILE\"]) as a list of objects with the keys id, title, author and read, so they persist across server restarts. Empty titles or authors are rejected by ignoring the add request and redirecting to /.",
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Book storage module",
+      "description": "Create store.py with plain functions that take the JSON data file path as the first parameter. load_books(path) -> list: returns the list of book dicts from the JSON file, or [] if the file does not exist. save_books(path, books) -> None: writes the list to the file as JSON. add_book(path, title, author) -> dict: strips whitespace from title and author; if either is empty, raises ValueError; otherwise assigns id as max existing id + 1 (1 if empty), sets read to False, saves, and returns the new book dict with keys id, title, author, read. mark_read(path, book_id) -> dict or None: sets read to True for the book with that id, saves, and returns the updated book dict, or None if no book has that id. Use only the standard library (json, os). Do not import Flask in this file.",
+      "files": [
+        "store.py"
+      ],
+      "test_file": "test_store.py"
+    },
+    {
+      "id": 2,
+      "title": "Flask app, template and style",
+      "description": "Create app.py with create_app(test_config=None) that builds the Flask app, sets app.config[\"DATA_FILE\"] = \"data.json\" by default, applies test_config with app.config.update(test_config) when given, and returns the app. Routes: GET / renders templates/index.html, passing the list from store.load_books(app.config[\"DATA_FILE\"]). POST /add reads form field 'title' and 'author', calls store.add_book; on ValueError it does nothing; then redirects to /. POST /read/<int:book_id> calls store.mark_read; then redirects to /. Create templates/index.html: a page titled 'Reading List' with a heading 'Reading List'; a table or list where each book shows its title, its author, and the text 'Read' or 'Unread'; each unread book has a form method=\"post\" action pointing to /read/<id> with a button labelled 'Mark as read'; below the list a form method=\"post\" action pointing to /add with text inputs named 'title' and 'author' and a submit button labelled 'Add book'. Create static/style.css with simple styling for body, table, and form. The file ends with: if __name__ == \"__main__\": create_app().run(debug=True, port=5050). Also create test_app.py that uses create_app({\"TESTING\": True, \"DATA_FILE\": <a temp file path>}) to test GET /, POST /add, and POST /read/<id>.",
+      "files": [
+        "app.py",
+        "templates/index.html",
+        "static/style.css"
+      ],
+      "test_file": "test_app.py"
+    }
+  ]
+}

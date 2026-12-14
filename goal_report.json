@@ -1,0 +1,61 @@
+{
+  "request": "Build a simple reading-list web app.\nThe home page shows all books with their title, author and whether they have been read.\nA form on the home page adds a book (title and author). Each unread book has a button to mark it as read.\nBooks are saved in a JSON file so they persist when the server restarts.",
+  "target": "web",
+  "provider": "anthropic",
+  "model": "claude-haiku-5-5",
+  "all_goals_met": true,
+  "goals": [
+    {
+      "goal": "G1 Plan approved",
+      "met": true,
+      "evidence": "spec gate passed and plan approved"
+    },
+    {
+      "goal": "G2 All tasks completed",
+      "met": true,
+      "evidence": "2/2 tasks passed their test gate"
+    },
+    {
+      "goal": "G3 Full test suite passes",
+      "met": true,
+      "evidence": "11 passed, 0 failed, 0 errors"
+    },
+    {
+      "goal": "G4 App starts, home page returns 200",
+      "met": true,
+      "evidence": "status 200"
+    },
+    {
+      "goal": "G5 Human check in the browser",
+      "met": true,
+      "evidence": "person answered: y"
+    }
+  ],
+  "metrics": {
+    "tasks_total": 2,
+    "tasks_passed": 2,
+    "tasks_scrapped": 0,
+    "coder_attempts": 2,
+    "rework_loops": 0,
+    "llm_calls": 5,
+    "human_interventions": 2,
+    "seconds": 104.3
+  },
+  "tasks": [
+    {
+      "id": 1,
+      "title": "Book storage module",
+      "test_file": "test_store.py",
+      "status": "passed",
+      "attempts": 1
+    },
+    {
+      "id": 2,
+      "title": "Flask app, template and style",
+      "test_file": "test_app.py",
+      "status": "passed",
+      "attempts": 1
+    }
+  ],
+  "aborted": null
+}

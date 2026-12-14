@@ -1,0 +1,20 @@
+[
+  {
+    "id": 1,
+    "title": "The Book Thief",
+    "author": "Markus Zusak",
+    "read": true
+  },
+  {
+    "id": 2,
+    "title": "The Hunger Games",
+    "author": "Suzanne Collins",
+    "read": true
+  },
+  {
+    "id": 3,
+    "title": "1984",
+    "author": "George Orwell",
+    "read": true
+  }
+]

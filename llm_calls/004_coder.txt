@@ -1,0 +1,342 @@
+=== SYSTEM ===
+You are the Coder agent in a software factory. You write source files for ONE task of a Flask web app.
+
+Rules:
+- Python 3 + Flask only. Templates are Jinja2 HTML files in templates/. Link the stylesheet with
+  url_for('static', filename='style.css').
+- Make the pages clean and readable, and usable on a phone: include <meta name="viewport" content="width=device-width, initial-scale=1">.
+- Use exactly the routes and form field names given in the spec and task.
+- Write the FULL contents of every file you create or change. Never use placeholders like "...".
+- Write source files only. Never write or change test files.
+- Use exactly the names given in the spec and task. Keep the code simple and readable.
+
+Output format. For each file, write exactly:
+=== FILE: path/of/the/file ===
+<the full file contents>
+=== END FILE ===
+Paths are relative to the project folder. Write nothing else: no explanations and no markdown fences.
+
+=== USER ===
+App spec:
+A single-page reading list. The home page (GET /, template templates/index.html) lists every book with its title, author, and a status showing whether it has been read. Below the list is a form with method="post" that posts to /add with the fields 'title' and 'author'; after adding, the route redirects back to /. Each book that is not yet read shows a button inside a small form with method="post" that posts to /read/<int:book_id>, which marks that book as read and redirects to /. Books are stored in a JSON file (default data.json, configurable via app.config["DATA_FILE"]) as a list of objects with the keys id, title, author and read, so they persist across server restarts. Empty titles or authors are rejected by ignoring the add request and redirecting to /.
+
+Task 2: Flask app, template and style
+Create app.py with create_app(test_config=None) that builds the Flask app, sets app.config["DATA_FILE"] = "data.json" by default, applies test_config with app.config.update(test_config) when given, and returns the app. Routes: GET / renders templates/index.html, passing the list from store.load_books(app.config["DATA_FILE"]). POST /add reads form field 'title' and 'author', calls store.add_book; on ValueError it does nothing; then redirects to /. POST /read/<int:book_id> calls store.mark_read; then redirects to /. Create templates/index.html: a page titled 'Reading List' with a heading 'Reading List'; a table or list where each book shows its title, its author, and the text 'Read' or 'Unread'; each unread book has a form method="post" action pointing to /read/<id> with a button labelled 'Mark as read'; below the list a form method="post" action pointing to /add with text inputs named 'title' and 'author' and a submit button labelled 'Add book'. Create static/style.css with simple styling for body, table, and form. The file ends with: if __name__ == "__main__": create_app().run(debug=True, port=5050). Also create test_app.py that uses create_app({"TESTING": True, "DATA_FILE": <a temp file path>}) to test GET /, POST /add, and POST /read/<id>.
+Source files for this task: app.py, templates/index.html, static/style.css
+Test file: test_app.py
+
+Current project files:
+--- store.py ---
+import json
+import os
+
+
+def load_books(path):
+    """Return the list of book dicts stored in the JSON file at path.
+
+    Returns an empty list if the file does not exist.
+    """
+    if not os.path.exists(path):
+        return []
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def save_books(path, books):
+    """Write the list of book dicts to the JSON file at path."""
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(books, f, indent=2)
+
+
+def add_book(path, title, author):
+    """Add a new unread book and return it.
+
+    Raises ValueError if the title or author is empty after stripping whitespace.
+    """
+    title = (title or "").strip()
+    author = (author or "").strip()
+    if not title or not author:
+        raise ValueError("Title and author must not be empty.")
+
+    books = load_books(path)
+    next_id = max((book["id"] for book in books), default=0) + 1
+    book = {
+        "id": next_id,
+        "title": title,
+        "author": author,
+        "read": False,
+    }
+    books.append(book)
+    save_books(path, books)
+    return book
+
+
+def mark_read(path, book_id):
+    """Mark the book with book_id as read.
+
+    Returns the updated book dict, or None if no book has that id.
+    """
+    books = load_books(path)
+    for book in books:
+        if book["id"] == book_id:
+            book["read"] = True
+            save_books(path, books)
+            return book
+    return None
+
+
+--- test_store.py ---
+import json
+
+import pytest
+
+from store import load_books, save_books, add_book, mark_read
+
+
+def test_load_books_missing_file_returns_empty_list(tmp_path):
+    path = tmp_path / "missing.json"
+    assert load_books(str(path)) == []
+
+
+def test_add_book_assigns_ids_and_persists(tmp_path):
+    path = str(tmp_path / "data.json")
+    first = add_book(path, "  Dune  ", " Frank Herbert ")
+    second = add_book(path, "Emma", "Jane Austen")
+
+    assert first == {"id": 1, "title": "Dune", "author": "Frank Herbert", "read": False}
+    assert second["id"] == 2
+    assert second["read"] is False
+
+    stored = load_books(path)
+    assert len(stored) == 2
+    assert stored[0]["title"] == "Dune"
+    assert stored[1]["author"] == "Jane Austen"
+
+
+def test_add_book_rejects_empty_title_or_author(tmp_path):
+    path = str(tmp_path / "data.json")
+    with pytest.raises(ValueError):
+        add_book(path, "   ", "Some Author")
+    with pytest.raises(ValueError):
+        add_book(path, "Some Title", "")
+    assert load_books(path) == []
+
+
+def test_mark_read_updates_book_and_persists(tmp_path):
+    path = str(tmp_path / "data.json")
+    book = add_book(path, "Dune", "Frank Herbert")
+
+    updated = mark_read(path, book["id"])
+    assert updated is not None
+    assert updated["id"] == book["id"]
+    assert updated["read"] is True
+
+    stored = load_books(path)
+    assert stored[0]["read"] is True
+
+
+def test_mark_read_unknown_id_returns_none(tmp_path):
+    path = str(tmp_path / "data.json")
+    add_book(path, "Dune", "Frank Herbert")
+    assert mark_read(path, 999) is None
+    assert load_books(path)[0]["read"] is False
+
+
+def test_save_and_load_round_trip(tmp_path):
+    path = str(tmp_path / "data.json")
+    books = [{"id": 1, "title": "Emma", "author": "Jane Austen", "read": True}]
+    save_books(path, books)
+    assert load_books(path) == books
+    with open(path, "r", encoding="utf-8") as f:
+        assert json.load(f) == books
+
+
+Write the source files for task 2 now.
+
+=== RESPONSE ===
+=== FILE: app.py ===
+from flask import Flask, redirect, render_template, request, url_for
+
+import store
+
+
+def create_app(test_config=None):
+    app = Flask(__name__)
+    app.config["DATA_FILE"] = "data.json"
+    if test_config:
+        app.config.update(test_config)
+
+    @app.route("/")
+    def index():
+        books = store.load_books(app.config["DATA_FILE"])
+        return render_template("index.html", books=books)
+
+    @app.route("/add", methods=["POST"])
+    def add():
+        title = request.form.get("title", "")
+        author = request.form.get("author", "")
+        try:
+            store.add_book(app.config["DATA_FILE"], title, author)
+        except ValueError:
+            pass
+        return redirect(url_for("index"))
+
+    @app.route("/read/<int:book_id>", methods=["POST"])
+    def read(book_id):
+        store.mark_read(app.config["DATA_FILE"], book_id)
+        return redirect(url_for("index"))
+
+    return app
+
+
+if __name__ == "__main__":
+    create_app().run(debug=True, port=5050)
+=== END FILE ===
+=== FILE: templates/index.html ===
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reading List</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <h1>Reading List</h1>
+
+    {% if books %}
+    <table>
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Author</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for book in books %}
+        <tr>
+          <td>{{ book.title }}</td>
+          <td>{{ book.author }}</td>
+          <td>{% if book.read %}Read{% else %}Unread{% endif %}</td>
+          <td>
+            {% if not book.read %}
+            <form method="post" action="/read/{{ book.id }}">
+              <button type="submit">Mark as read</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p>No books yet. Add one below.</p>
+    {% endif %}
+
+    <section class="add-form">
+      <h2>Add a book</h2>
+      <form method="post" action="/add">
+        <label>
+          Title
+          <input type="text" name="title">
+        </label>
+        <label>
+          Author
+          <input type="text" name="author">
+        </label>
+        <button type="submit">Add book</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>
+=== END FILE ===
+=== FILE: static/style.css ===
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  background: #f5f5f0;
+  color: #222;
+  margin: 0;
+  padding: 16px;
+  line-height: 1.5;
+}
+
+main {
+  max-width: 720px;
+  margin: 0 auto;
+  background: #fff;
+  padding: 20px;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+h1 {
+  font-size: 1.6em;
+  margin-top: 0;
+}
+
+h2 {
+  font-size: 1.2em;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 24px;
+}
+
+th, td {
+  text-align: left;
+  padding: 8px;
+  border-bottom: 1px solid #ddd;
+  vertical-align: middle;
+}
+
+th {
+  background: #eee;
+}
+
+form {
+  margin: 0;
+}
+
+.add-form label {
+  display: block;
+  margin-bottom: 12px;
+}
+
+input[type="text"] {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 8px;
+  margin-top: 4px;
+  font-size: 1em;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+}
+
+button {
+  padding: 8px 14px;
+  font-size: 1em;
+  border: none;
+  border-radius: 4px;
+  background: #2b6cb0;
+  color: #fff;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #2c5282;
+}
+
+@media (max-width: 480px) {
+  th, td {
+    font-size: 0.9em;
+    padding: 6px;
+  }
+}
+=== END FILE ===

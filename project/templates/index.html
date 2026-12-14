@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reading List</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main>
+    <h1>Reading List</h1>
+
+    {% if books %}
+    <table>
+      <thead>
+        <tr>
+          <th>Title</th>
+          <th>Author</th>
+          <th>Status</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for book in books %}
+        <tr>
+          <td>{{ book.title }}</td>
+          <td>{{ book.author }}</td>
+          <td>{% if book.read %}Read{% else %}Unread{% endif %}</td>
+          <td>
+            {% if not book.read %}
+            <form method="post" action="/read/{{ book.id }}">
+              <button type="submit">Mark as read</button>
+            </form>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p>No books yet. Add one below.</p>
+    {% endif %}
+
+    <section class="add-form">
+      <h2>Add a book</h2>
+      <form method="post" action="/add">
+        <label>
+          Title
+          <input type="text" name="title">
+        </label>
+        <label>
+          Author
+          <input type="text" name="author">
+        </label>
+        <button type="submit">Add book</button>
+      </form>
+    </section>
+  </main>
+</body>
+</html>

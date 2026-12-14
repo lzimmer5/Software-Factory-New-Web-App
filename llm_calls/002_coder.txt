@@ -1,0 +1,91 @@
+=== SYSTEM ===
+You are the Coder agent in a software factory. You write source files for ONE task of a Flask web app.
+
+Rules:
+- Python 3 + Flask only. Templates are Jinja2 HTML files in templates/. Link the stylesheet with
+  url_for('static', filename='style.css').
+- Make the pages clean and readable, and usable on a phone: include <meta name="viewport" content="width=device-width, initial-scale=1">.
+- Use exactly the routes and form field names given in the spec and task.
+- Write the FULL contents of every file you create or change. Never use placeholders like "...".
+- Write source files only. Never write or change test files.
+- Use exactly the names given in the spec and task. Keep the code simple and readable.
+
+Output format. For each file, write exactly:
+=== FILE: path/of/the/file ===
+<the full file contents>
+=== END FILE ===
+Paths are relative to the project folder. Write nothing else: no explanations and no markdown fences.
+
+=== USER ===
+App spec:
+A single-page reading list. The home page (GET /, template templates/index.html) lists every book with its title, author, and a status showing whether it has been read. Below the list is a form with method="post" that posts to /add with the fields 'title' and 'author'; after adding, the route redirects back to /. Each book that is not yet read shows a button inside a small form with method="post" that posts to /read/<int:book_id>, which marks that book as read and redirects to /. Books are stored in a JSON file (default data.json, configurable via app.config["DATA_FILE"]) as a list of objects with the keys id, title, author and read, so they persist across server restarts. Empty titles or authors are rejected by ignoring the add request and redirecting to /.
+
+Task 1: Book storage module
+Create store.py with plain functions that take the JSON data file path as the first parameter. load_books(path) -> list: returns the list of book dicts from the JSON file, or [] if the file does not exist. save_books(path, books) -> None: writes the list to the file as JSON. add_book(path, title, author) -> dict: strips whitespace from title and author; if either is empty, raises ValueError; otherwise assigns id as max existing id + 1 (1 if empty), sets read to False, saves, and returns the new book dict with keys id, title, author, read. mark_read(path, book_id) -> dict or None: sets read to True for the book with that id, saves, and returns the updated book dict, or None if no book has that id. Use only the standard library (json, os). Do not import Flask in this file.
+Source files for this task: store.py
+Test file: test_store.py
+
+Current project files:
+(no files yet)
+
+Write the source files for task 1 now.
+
+=== RESPONSE ===
+=== FILE: store.py ===
+import json
+import os
+
+
+def load_books(path):
+    """Return the list of book dicts stored in the JSON file at path.
+
+    Returns an empty list if the file does not exist.
+    """
+    if not os.path.exists(path):
+        return []
+    with open(path, "r", encoding="utf-8") as f:
+        return json.load(f)
+
+
+def save_books(path, books):
+    """Write the list of book dicts to the JSON file at path."""
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(books, f, indent=2)
+
+
+def add_book(path, title, author):
+    """Add a new unread book and return it.
+
+    Raises ValueError if the title or author is empty after stripping whitespace.
+    """
+    title = (title or "").strip()
+    author = (author or "").strip()
+    if not title or not author:
+        raise ValueError("Title and author must not be empty.")
+
+    books = load_books(path)
+    next_id = max((book["id"] for book in books), default=0) + 1
+    book = {
+        "id": next_id,
+        "title": title,
+        "author": author,
+        "read": False,
+    }
+    books.append(book)
+    save_books(path, books)
+    return book
+
+
+def mark_read(path, book_id):
+    """Mark the book with book_id as read.
+
+    Returns the updated book dict, or None if no book has that id.
+    """
+    books = load_books(path)
+    for book in books:
+        if book["id"] == book_id:
+            book["read"] = True
+            save_books(path, books)
+            return book
+    return None
+=== END FILE ===
